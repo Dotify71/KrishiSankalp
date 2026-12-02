@@ -284,6 +284,24 @@ class UserSync(BaseModel):
     farmSize: float = None
     budget: float = None
 
+DEFAULT_INDIA_LAT = 20.5937
+DEFAULT_INDIA_LON = 78.9629
+
+
+def validate_coordinates(lat, lon):
+    """Validate geographic latitude [-90, 90] and longitude [-180, 180]."""
+    try:
+        if lat is None or lon is None:
+            return None, None
+        lat_val = float(lat)
+        lon_val = float(lon)
+        if -90.0 <= lat_val <= 90.0 and -180.0 <= lon_val <= 180.0:
+            return lat_val, lon_val
+        return None, None
+    except (ValueError, TypeError):
+        return None, None
+
+
 # --- 3. API Endpoints ---
 @app.post("/recommend")
 @limiter.limit("15/minute")
@@ -478,22 +496,6 @@ def get_recommendation(request: Request, data: FarmData, lang: str = "en"):
             crop["price_kg"] = "Personal Use"
             crop["trend"] = "Stable"
 
-DEFAULT_INDIA_LAT = 20.5937
-DEFAULT_INDIA_LON = 78.9629
-
-def validate_coordinates(lat, lon):
-    """Validates geographic latitude and longitude within [-90, 90] and [-180, 180]."""
-    try:
-        if lat is None or lon is None:
-            return None, None
-        lat_val = float(lat)
-        lon_val = float(lon)
-        if -90.0 <= lat_val <= 90.0 and -180.0 <= lon_val <= 180.0:
-            return lat_val, lon_val
-        return None, None
-    except (ValueError, TypeError):
-        return None, None
-
     # Reset random seed
     random.seed()
 
@@ -602,7 +604,7 @@ def validate_coordinates(lat, lon):
 
     # --- 7. Satellite Yield Analysis (AgroMonitoring) ---
     ndvi_data = {"status": "No data", "value": 0}
-    if lat and lon:
+    if lat is not None and lon is not None:
         if not AGRO_API_KEY:
             ndvi_data["status"] = "API Key Missing"
         else:
